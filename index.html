@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Volver a Jarvis</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #05080d; color: #e6f1f7; font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+  main { max-width: 34rem; padding: 2rem; }
+  h1 { color: #3fc7f4; font-weight: 400; font-size: 1.8rem; margin: 0 0 1rem; }
+  a.button { display: inline-block; margin: 1.5rem 0; padding: 1rem 2.5rem; border-radius: 999px;
+             background: #3fc7f4; color: #05080d; text-decoration: none; font-size: 1.3rem; }
+  p.small { color: #8aa3b3; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Permiso del banco concedido</h1>
+  <p id="text">Pulsa el botón para volver a Jarvis y terminar la conexión.</p>
+  <a class="button" id="back" href="#">Volver a Jarvis</a>
+  <p class="small">Jarvis solo puede leer el saldo y los movimientos. Esta página no guarda ni envía nada:
+    solo devuelve a la app de la tablet lo que el banco puso en la dirección.</p>
+</main>
+<script>
+  // The bank (through Enable Banking) sends the browser here with ?code=…&state=… (or ?error=…).
+  // Hand exactly that query to the Jarvis app on this device and keep nothing.
+  (function () {
+    var query = location.search.replace(/^\?/, "");
+    var app = "intent://banco" + (query ? "?" + query : "") +
+      "#Intent;scheme=com.jarvis.assistant;package=com.jarvis.assistant;end";
+    if (/(^|&)error=/.test(query)) {
+      document.getElementById("title").textContent = "El banco no dio el permiso";
+      document.getElementById("text").textContent = "Vuelve a Jarvis para ver el motivo y, si quieres, inténtalo otra vez.";
+    }
+    if (!query) {
+      document.getElementById("title").textContent = "Volver a Jarvis";
+      document.getElementById("text").textContent = "Esta página solo se usa al conectar el banco desde Jarvis.";
+    }
+    document.getElementById("back").href = app;
+    // The code is single-use and useless without the app's private key; still, drop it from the address bar.
+    history.replaceState(null, "", location.pathname);
+    if (query) setTimeout(function () { location.href = app; }, 300);
+  })();
+</script>
+</body>
+</html>

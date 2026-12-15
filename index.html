@@ -21,16 +21,24 @@
   <h1 id="title">Permiso del banco concedido</h1>
   <p id="text">Pulsa el botón para volver a Jarvis y terminar la conexión.</p>
   <a class="button" id="back" href="#">Volver a Jarvis</a>
-  <p class="small">Jarvis solo puede leer el saldo y los movimientos. Esta página no guarda ni envía nada:
-    solo devuelve a la app de la tablet lo que el banco puso en la dirección.</p>
+  <p id="phone" class="small" hidden>¿Estás en el móvil? Conéctalo a la Wi-Fi de casa y pulsa:<br>
+    <a class="button" id="lan" href="#">Enviar a Jarvis</a></p>
+  <p class="small">Jarvis solo puede leer el saldo y los movimientos. Esta página no guarda nada:
+    solo pasa a la app de la tablet lo que el banco puso en la dirección.</p>
 </main>
 <script>
   // The bank (through Enable Banking) sends the browser here with ?code=…&state=… (or ?error=…).
-  // Hand exactly that query to the Jarvis app on this device and keep nothing.
+  // On the tablet: hand exactly that query to the Jarvis app. On the phone (the bank blocks its login on the
+  // tablet), the app is not installed: the tablet's home-network address travels inside state
+  // ("<random>~<ip>~<port>") and the query goes to it over the Wi-Fi. Nothing is kept here.
   (function () {
     var query = location.search.replace(/^\?/, "");
+    var params = new URLSearchParams(query);
+    var m = /~((?:\d{1,3}\.){3}\d{1,3})~(\d{2,5})$/.exec(params.get("state") || "");
+    var lan = m ? "http://" + m[1] + ":" + m[2] + "/banco?" + query : null;
     var app = "intent://banco" + (query ? "?" + query : "") +
-      "#Intent;scheme=com.jarvis.assistant;package=com.jarvis.assistant;end";
+      "#Intent;scheme=com.jarvis.assistant;package=com.jarvis.assistant;" +
+      (lan ? "S.browser_fallback_url=" + encodeURIComponent(lan) + ";" : "") + "end";
     if (/(^|&)error=/.test(query)) {
       document.getElementById("title").textContent = "El banco no dio el permiso";
       document.getElementById("text").textContent = "Vuelve a Jarvis para ver el motivo y, si quieres, inténtalo otra vez.";
@@ -40,6 +48,10 @@
       document.getElementById("text").textContent = "Esta página solo se usa al conectar el banco desde Jarvis.";
     }
     document.getElementById("back").href = app;
+    if (lan) {
+      document.getElementById("phone").hidden = false;
+      document.getElementById("lan").href = lan;
+    }
     // The code is single-use and useless without the app's private key; still, drop it from the address bar.
     history.replaceState(null, "", location.pathname);
     if (query) setTimeout(function () { location.href = app; }, 300);
